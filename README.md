@@ -1,13 +1,13 @@
 # SmartQA-AI 🧠⚡
 ### AI-Powered Enterprise Test Automation Platform
 
-> **Demostrativo técnico para NTT DATA** — Integra Java Backend Enterprise, QA Automatizado e Inteligencia Artificial en un solo proyecto cohesivo con dominio de Servicios Financieros.
+> Integra Java Backend Enterprise, QA Automatizado e Inteligencia Artificial en un solo proyecto cohesivo con dominio de Servicios Financieros.
 
 ---
 
 ## 🎯 ¿Qué resuelve este proyecto?
 
-NTT DATA trabaja con clientes del sector financiero que necesitan **APIs robustas, probadas y confiables**. Este proyecto simula exactamente eso: un sistema de gestión de clientes y transacciones financieras, con:
+Este proyecto simula exactamente eso: un sistema de gestión de clientes y transacciones financieras, con: 
 
 - **Calidad garantizada** por una suite de pruebas automatizadas
 - **Generación inteligente de tests** usando IA (Anthropic Claude)
@@ -33,7 +33,7 @@ NTT DATA trabaja con clientes del sector financiero que necesitan **APIs robusta
 ### Capas de la aplicación
 
 ```
-com.nttdata.smartqa/
+smartqa/
 ├── controller/       → HTTP layer (REST endpoints, request mapping)
 ├── service/          → Business logic (reglas de negocio, validaciones)
 ├── repository/       → Data access layer (JPA queries)
@@ -161,5 +161,3 @@ open http://localhost:8080/swagger-ui.html
 | **Inteligencia Artificial** | Generador de tests con Claude API, análisis de cobertura, documentación automática |
 
 ---
-
-*Desarrollado como demostrativo técnico — Bran Valencia · UPIITA-IPN · 2026*

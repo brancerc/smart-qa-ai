@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TransactionService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SmartQA-AI</a> &gt; <a href="index.source.html" class="el_package">com.nttdata.smartqa.service</a> &gt; <span class="el_source">TransactionService.java</span></div><h1>TransactionService.java</h1><pre class="source lang-java linenums">package com.nttdata.smartqa.service;
+
+import com.nttdata.smartqa.exception.BusinessException;
+import com.nttdata.smartqa.exception.ResourceNotFoundException;
+import com.nttdata.smartqa.model.Customer;
+import com.nttdata.smartqa.model.Transaction;
+import com.nttdata.smartqa.repository.TransactionRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+
+@Service
+@Transactional(readOnly = true)
+public class TransactionService {
+
+<span class="fc" id="L20">    private static final Logger log = LoggerFactory.getLogger(TransactionService.class);</span>
+    private final TransactionRepository transactionRepository;
+    private final CustomerService customerService;
+
+    public TransactionService(TransactionRepository transactionRepository,
+<span class="fc" id="L25">                               CustomerService customerService) {</span>
+<span class="fc" id="L26">        this.transactionRepository = transactionRepository;</span>
+<span class="fc" id="L27">        this.customerService = customerService;</span>
+<span class="fc" id="L28">    }</span>
+
+    public List&lt;Transaction&gt; findAll() {
+<span class="nc" id="L31">        return transactionRepository.findAll();</span>
+    }
+
+    public Transaction findById(Long id) {
+<span class="fc" id="L35">        return transactionRepository.findById(id)</span>
+<span class="pc" id="L36">            .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Transaction&quot;, &quot;id&quot;, id));</span>
+    }
+
+    public List&lt;Transaction&gt; findByCustomerId(Long customerId) {
+<span class="nc" id="L40">        customerService.findById(customerId);</span>
+<span class="nc" id="L41">        return transactionRepository.findByCustomerIdOrderByCreatedAtDesc(customerId);</span>
+    }
+
+    public List&lt;Transaction&gt; findByStatus(Transaction.TransactionStatus status) {
+<span class="nc" id="L45">        return transactionRepository.findByStatus(status);</span>
+    }
+
+    @Transactional
+    public Transaction create(Long customerId, Transaction transaction) {
+<span class="fc" id="L50">        log.info(&quot;Creating {} transaction for customer {}&quot;, transaction.getType(), customerId);</span>
+<span class="fc" id="L51">        Customer customer = customerService.findById(customerId);</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (customer.getStatus() != Customer.CustomerStatus.ACTIVE) {</span>
+<span class="fc" id="L53">            throw new BusinessException(</span>
+<span class="fc" id="L54">                &quot;Cannot process transaction: customer is &quot; + customer.getStatus());</span>
+        }
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (transaction.getType() == Transaction.TransactionType.WITHDRAWAL) {</span>
+<span class="fc" id="L57">            validateSufficientBalance(customerId, transaction.getAmount());</span>
+        }
+<span class="fc" id="L59">        transaction.setCustomer(customer);</span>
+<span class="fc" id="L60">        transaction.setStatus(Transaction.TransactionStatus.PENDING);</span>
+<span class="fc" id="L61">        Transaction saved = transactionRepository.save(transaction);</span>
+<span class="fc" id="L62">        processTransaction(saved);</span>
+<span class="fc" id="L63">        log.info(&quot;Transaction {} created with status {}&quot;, saved.getId(), saved.getStatus());</span>
+<span class="fc" id="L64">        return saved;</span>
+    }
+
+    @Transactional
+    public Transaction updateStatus(Long id, Transaction.TransactionStatus newStatus) {
+<span class="fc" id="L69">        Transaction transaction = findById(id);</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        if (transaction.getStatus() == Transaction.TransactionStatus.COMPLETED ||</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">            transaction.getStatus() == Transaction.TransactionStatus.CANCELLED) {</span>
+<span class="fc" id="L72">            throw new BusinessException(</span>
+<span class="fc" id="L73">                &quot;Cannot modify transaction in status: &quot; + transaction.getStatus());</span>
+        }
+<span class="fc" id="L75">        transaction.setStatus(newStatus);</span>
+<span class="fc" id="L76">        return transactionRepository.save(transaction);</span>
+    }
+
+    public BigDecimal getCustomerBalance(Long customerId) {
+<span class="fc" id="L80">        customerService.findById(customerId);</span>
+<span class="fc" id="L81">        BigDecimal balance = transactionRepository.sumCompletedAmountByCustomerId(customerId);</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        return balance != null ? balance : BigDecimal.ZERO;</span>
+    }
+
+    public Map&lt;String, Object&gt; getStats() {
+<span class="nc" id="L86">        List&lt;Object[]&gt; raw = transactionRepository.getTransactionStats();</span>
+<span class="nc" id="L87">        long total = transactionRepository.count();</span>
+<span class="nc" id="L88">        return Map.of(</span>
+<span class="nc" id="L89">            &quot;totalTransactions&quot;, total,</span>
+<span class="nc" id="L90">            &quot;byType&quot;, raw.stream().map(r -&gt; Map.of(</span>
+                &quot;type&quot;, r[0], &quot;count&quot;, r[1], &quot;totalAmount&quot;, r[2]
+<span class="nc" id="L92">            )).toList()</span>
+        );
+    }
+
+    private void processTransaction(Transaction transaction) {
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        if (transaction.getAmount().compareTo(new BigDecimal(&quot;50000&quot;)) &lt;= 0) {</span>
+<span class="fc" id="L98">            transaction.setStatus(Transaction.TransactionStatus.COMPLETED);</span>
+<span class="fc" id="L99">            transactionRepository.save(transaction);</span>
+        }
+<span class="fc" id="L101">    }</span>
+
+    private void validateSufficientBalance(Long customerId, BigDecimal withdrawalAmount) {
+<span class="fc" id="L104">        BigDecimal balance = getCustomerBalance(customerId);</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        if (balance.compareTo(withdrawalAmount) &lt; 0) {</span>
+<span class="fc" id="L106">            throw new BusinessException(</span>
+                &quot;Insufficient balance. Available: &quot; + balance + &quot;, Requested: &quot; + withdrawalAmount);
+        }
+<span class="fc" id="L109">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

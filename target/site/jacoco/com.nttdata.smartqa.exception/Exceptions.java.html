@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Exceptions.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SmartQA-AI</a> &gt; <a href="index.source.html" class="el_package">com.nttdata.smartqa.exception</a> &gt; <span class="el_source">Exceptions.java</span></div><h1>Exceptions.java</h1><pre class="source lang-java linenums">package com.nttdata.smartqa.exception;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
+
+class ErrorResponse {
+<span class="nc" id="L14">    private final boolean success = false;</span>
+    private final int status;
+    private final String error;
+    private final String message;
+<span class="nc" id="L18">    private final LocalDateTime timestamp = LocalDateTime.now();</span>
+
+<span class="nc" id="L20">    public ErrorResponse(int status, String error, String message) {</span>
+<span class="nc" id="L21">        this.status = status;</span>
+<span class="nc" id="L22">        this.error = error;</span>
+<span class="nc" id="L23">        this.message = message;</span>
+<span class="nc" id="L24">    }</span>
+
+<span class="nc" id="L26">    public boolean isSuccess() { return success; }</span>
+<span class="nc" id="L27">    public int getStatus() { return status; }</span>
+<span class="nc" id="L28">    public String getError() { return error; }</span>
+<span class="nc" id="L29">    public String getMessage() { return message; }</span>
+<span class="nc" id="L30">    public LocalDateTime getTimestamp() { return timestamp; }</span>
+}
+
+@RestControllerAdvice
+<span class="fc" id="L34">class GlobalExceptionHandler {</span>
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleNotFound(ResourceNotFoundException ex) {
+<span class="nc" id="L38">        return ResponseEntity.status(HttpStatus.NOT_FOUND)</span>
+<span class="nc" id="L39">            .body(new ErrorResponse(404, &quot;Not Found&quot;, ex.getMessage()));</span>
+    }
+
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleBusiness(BusinessException ex) {
+<span class="nc" id="L44">        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)</span>
+<span class="nc" id="L45">            .body(new ErrorResponse(422, &quot;Business Rule Violation&quot;, ex.getMessage()));</span>
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; handleValidation(MethodArgumentNotValidException ex) {
+<span class="fc" id="L50">        Map&lt;String, String&gt; errors = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L51">        ex.getBindingResult().getAllErrors().forEach(error -&gt; {</span>
+<span class="fc" id="L52">            String field = ((FieldError) error).getField();</span>
+<span class="fc" id="L53">            errors.put(field, error.getDefaultMessage());</span>
+<span class="fc" id="L54">        });</span>
+<span class="fc" id="L55">        return ResponseEntity.status(HttpStatus.BAD_REQUEST)</span>
+<span class="fc" id="L56">            .body(Map.of(</span>
+<span class="fc" id="L57">                &quot;success&quot;, false,</span>
+<span class="fc" id="L58">                &quot;status&quot;, 400,</span>
+                &quot;error&quot;, &quot;Validation Failed&quot;,
+                &quot;fields&quot;, errors,
+<span class="fc" id="L61">                &quot;timestamp&quot;, LocalDateTime.now().toString()</span>
+            ));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleIllegalArg(IllegalArgumentException ex) {
+<span class="nc" id="L67">        return ResponseEntity.status(HttpStatus.BAD_REQUEST)</span>
+<span class="nc" id="L68">            .body(new ErrorResponse(400, &quot;Invalid Parameter&quot;, ex.getMessage()));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

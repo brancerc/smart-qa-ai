@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.nttdata.smartqa.controller.CustomerControllerTest
+-------------------------------------------------------------------------------
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 11.36 s -- in com.nttdata.smartqa.controller.CustomerControllerTest
